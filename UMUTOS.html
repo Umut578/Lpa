@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Umut OS</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1920') no-repeat center center/cover;
+        }
+
+        /* Masaüstü Alanı */
+        #desktop {
+            width: 100%;
+            height: calc(100% - 48px);
+            position: relative;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        /* Simgeler */
+        .desktop-icon {
+            width: 90px;
+            height: 95px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+        }
+
+        .desktop-icon img {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 5px;
+        }
+
+        .desktop-icon span {
+            color: white;
+            font-size: 12px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            font-weight: 500;
+        }
+
+        /* Pencereler (Windows) */
+        .window {
+            position: absolute;
+            background: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 10;
+            color: white;
+        }
+
+        .window-header {
+            padding: 12px;
+            background: rgba(45, 45, 45, 0.7);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .window-title {
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-close { background-color: #ff5f56; }
+        .btn-minimize { background-color: #ffbd2e; }
+        .btn-maximize { background-color: #27c93f; }
+
+        .window-content {
+            padding: 15px;
+            flex: 1;
+            overflow: auto;
+        }
+
+        /* 1. UmuBlog Arayüzü */
+        .blog-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 10px;
+        }
+        .blog-container textarea {
+            flex: 1;
+            background: rgba(20, 20, 20, 0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            color: white;
+            padding: 10px;
+            resize: none;
+            font-family: inherit;
+        }
+        .blog-btn {
+            padding: 8px 15px;
+            background: #2563eb;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            align-self: flex-end;
+        }
+
+        /* 2. KuTUB Video Oynatıcı */
+        .kutub-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 10px;
+        }
+        .kutub-input-group {
+            display: flex;
+            gap: 10px;
+        }
+        .kutub-input-group input {
+            flex: 1;
+            background: #222;
+            border: 1px solid #444;
+            padding: 8px;
+            border-radius: 4px;
+            color: white;
+        }
+        .video-wrapper {
+            flex: 1;
+            background: #000;
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .video-wrapper iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* 3. Terminal Arayüzü */
+        .terminal-content {
+            background: #050505;
+            font-family: 'Courier New', Courier, monospace;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            border-radius: 6px;
+        }
+        .terminal-output {
+            flex: 1;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            color: #00ff00;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+        .terminal-input-line {
+            display: flex;
+            color: #00ff00;
+        }
+        .terminal-input-line input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: inherit;
+            outline: none;
+            padding-left: 5px;
+        }
+
+        /* Görev Çubuğu ve Başlat Menüsü */
+        #taskbar {
+            width: 100%;
+            height: 48px;
+            background: rgba(15, 15, 15, 0.8);
+            backdrop-filter: blur(25px);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            z-index: 9999;
+        }
+
+        #start-button {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
+        }
+
+        #start-menu {
+            position: absolute;
+            bottom: 56px;
+            left: 15px;
+            width: 280px;
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            display: none;
+            flex-direction: column;
+            padding: 12px;
+            z-index: 10000;
+        }
+
+        .menu-header {
+            font-size: 14px;
+            font-weight: bold;
+            padding: 5px 10px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 10px;
+            color: #aaa;
+        }
+
+        .menu-item {
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Masaüstü Alanı -->
+    <div id="desktop">
+        <!-- İkonlar -->
+        <div class="desktop-icon" onclick="openWindow('window-blog')">
+            <img src="https://cdn-icons-png.flaticon.com/512/1005/1005141.png" alt="Blog">
+            <span>UmuBlog</span>
+        </div>
+        
+        <div class="desktop-icon" onclick="openWindow('window-kutub')">
+            <img src="https://cdn-icons-png.flaticon.com/512/3074/3074767.png" alt="KuTUB">
+            <span>KuTUB</span>
+        </div>
+
+        <div class="desktop-icon" onclick="openWindow('window-terminal')">
+            <img src="https://cdn-icons-png.flaticon.com/512/6188/6188628.png" alt="Terminal">
+            <span>Terminal</span>
+        </div>
+
+        <!-- 1. UmuBlog Penceresi -->
+        <div class="window" id="window-blog" style="width: 500px; height: 350px; top: 80px; left: 100px;">
+            <div class="window-header" onmousedown="dragStart(event, 'window-blog')">
+                <span class="window-title">📝 UmuBlog Metin Düzenleyici</span>
+                <div class="window-controls">
+                    <button class="control-btn btn-minimize" onclick="closeWindow('window-blog')"></button>
+                    <button class="control-btn btn-maximize"></button>
+                    <button class="control-btn btn-close" onclick="closeWindow('window-blog')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="blog-container">
+                    <textarea id="blog-text" placeholder="Blog yazılarınızı buraya yazın..."></textarea>
+                    <button class="blog-btn" onclick="saveBlog()">Sistem Hafızasına Kaydet</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. KuTUB Video Oynatıcı Penceresi -->
+        <div class="window" id="window-kutub" style="width: 600px; height: 400px; top: 120px; left: 200px;">
+            <div class="window-header" onmousedown="dragStart(event, 'window-kutub')">
+                <span class="window-title">📺 KuTUB - Saf Video Oynatıcı</span>
+                <div class="window-controls">
+                    <button class="control-btn btn-minimize" onclick="closeWindow('window-kutub')"></button>
+                    <button class="control-btn btn-maximize"></button>
+                    <button class="control-btn btn-close" onclick="closeWindow('window-kutub')"></button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="kutub-container">
+                    <div class="kutub-input-group">
+                        <input type="text" id="video-url" placeholder="YouTube Video ID veya Embed Linki girin...">
+                        <button class="blog-btn" onclick="loadVideo()">Oynat</button>
+                    </div>
+                    <div class="video-wrapper" id="video-display">
+                        <p style="color: #666;">Video yüklemek için yukarıya ID girin (Örn: dQw4w9WgXcQ)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Terminal Penceresi -->
+        <div class="window" id="window-terminal" style="width: 550px; height: 380px; top: 150px; left: 300px;">
+            <div class="window-header" onmousedown="dragStart(event, 'window-terminal')">
+                <span class="window-title">💻 Umut OS Terminal v1.0</span>
+                <div class="window-controls">
+                    <button class="control-btn btn-minimize" onclick="closeWindow('window-terminal')"></button>
+                    <button class="control-btn btn-maximize"></button>
+                    <button class="control-btn btn-close" onclick="closeWindow('window-terminal')"></button>
+                </div>
+            </div>
+            <div class="window-content" style="padding: 0;">
+                <div class="terminal-content">
+                    <div class="terminal-output" id="term-out">Umut OS Terminal sistemine hoş geldiniz.&#10;Logo ve sistem bilgileri için 'fastfetch' veya yardım için 'help' yazın.&#10;</div>
+                    <div class="terminal-input-line">
+                        <span>umutos@bekirumut:~$</span>
+                        <input type="text" id="term-in" autofocus>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Başlat Menüsü -->
+    <div id="start-menu">
+        <div class="menu-header">UMUT OS SİSTEMİ</div>
+        <div class="menu-item" onclick="openWindow('window-terminal'); toggleStartMenu();">💻 Terminal</div>
+        <div class="menu-item" onclick="openWindow('window-blog'); toggleStartMenu();">📝 UmuBlog Düzenleyici</div>
+        <div class="menu-item" onclick="openWindow('window-kutub'); toggleStartMenu();">📺 KuTUB Player</div>
+        <div class="menu-item" onclick="alert('Umut OS Güncel Sürüm: v1.0\nHer şey stabil çalışıyor.')">⚙️ Sistem Bilgisi</div>
+    </div>
+
+    <!-- Görev Çubuğu (Taskbar) -->
+    <div id="taskbar">
+        <button id="start-button" onclick="toggleStartMenu()">U</button>
+    </div>
+
+    <script>
+        // Başlat Menüsü Mekanizması
+        function toggleStartMenu() {
+            const menu = document.getElementById('start-menu');
+            menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        // Pencereleri Yönetme
+        function openWindow(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeWindow(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // Masaüstü tıklama kontrolü (Menü kapatma)
+        document.getElementById('desktop').addEventListener('click', function(e) {
+            if (!e.target.closest('#start-button') && !e.target.closest('#start-menu')) {
+                document.getElementById('start-menu').style.display = 'none';
+            }
+        });
+
+        // Sürüklenebilir Yapı (Drag & Drop)
+        let activeWindow = null;
+        let offsetX = 0, offsetY = 0;
+
+        function dragStart(e, windowId) {
+            activeWindow = document.getElementById(windowId);
+            // Pencereyi en üste getir (Z-Index odaklanması)
+            document.querySelectorAll('.window').forEach(w => w.style.zIndex = "10");
+            activeWindow.style.zIndex = "100";
+
+            offsetX = e.clientX - activeWindow.offsetLeft;
+            offsetY = e.clientY - activeWindow.offsetTop;
+            
+            document.addEventListener('mousemove', dragMove);
+            document.addEventListener('mouseup', dragEnd);
+        }
+
+        function dragMove(e) {
+            if (activeWindow) {
+                activeWindow.style.left = (e.clientX - offsetX) + 'px';
+                activeWindow.style.top = (e.clientY - offsetY) + 'px';
+            }
+        }
+
+        function dragEnd() {
+            activeWindow = null;
+            document.removeEventListener('mousemove', dragMove);
+            document.removeEventListener('mouseup', dragEnd);
+        }
+
+        // 1. UmuBlog Kayıt Fonksiyonu
+        function saveBlog() {
+            const text = document.getElementById('blog-text').value;
+            localStorage.setItem('umublog_save', text);
+            alert('Yazı yerel tarayıcı hafızasına başarıyla kaydedildi!');
+        }
+        // Sayfa açıldığında eski kaydı yükle
+        window.onload = function() {
+            if(localStorage.getItem('umublog_save')) {
+                document.getElementById('blog-text').value = localStorage.getItem('umublog_save');
+            }
+        }
+
+        // 2. KuTUB Oynatıcı Motoru
+        function loadVideo() {
+            let urlInput = document.getElementById('video-url').value.trim();
+            if(!urlInput) return;
+            
+            // Eğer doğrudan ID yerine tam link girilirse ID'yi ayıkla
+            if(urlInput.includes('v=')) {
+                urlInput = urlInput.split('v=')[1].split('&')[0];
+            }
+
+            const display = document.getElementById('video-display');
+            display.innerHTML = `<iframe src="https://www.youtube.com/embed/${urlInput}?rel=0&modestbranding=1" allowfullscreen></iframe>`;
+        }
+
+        // 3. Terminal Komut Motoru
+        const termIn = document.getElementById('term-in');
+        const termOut = document.getElementById('term-out');
+
+        termIn.addEventListener('keydown', function(e) {
+            if(e.key === 'Enter') {
+                const command = termIn.value.trim().toLowerCase();
+                termOut.innerHTML += `&#10;umutos@bekirumut:~$ ${termIn.value}`;
+                
+                if(command === 'fastfetch' || command === 'neofetch') {
+                    termOut.innerHTML += `&#10;<span style="color:#00f2fe">   _  _              _    ____  ____  </span>` +
+                                         `&#10;<span style="color:#00f2fe">  | |  | |            | |  / __ \\/ ___| </span>` +
+                                         `&#10;<span style="color:#00f2fe">  | |  | |_ __  _   _ | |_| |  | \\___ \\ </span>` +
+                                         `&#10;<span style="color:#00f2fe">  | |__| | '_ \\| | | || __| |  | |___) |</span>` +
+                                         `&#10;<span style="color:#00f2fe">   \\____/|_| |_|\\__,_| \\__|\\____/|____/ </span>` +
+                                         `&#10;-------------------------------------` +
+                                         `&#10;<b>OS:</b> Umut OS v1.0` +
+                                         `&#10;<b>Host:</b> Web Browser Simulation` +
+                                         `&#10;<b>Kernel:</b> JavaScript Core Engine` +
+                                         `&#10;<b>Shell:</b> Custom UmutShell` +
+                                         `&#10;<b>Display:</b> HTML5 Canvas / CSS Grid` +
+                                         `&#10;<b>Developer:</b> Bekir Umut`;
+                } else if(command === 'clear') {
+                    termOut.innerHTML = '';
+                } else if(command === 'help') {
+                    termOut.innerHTML += `&#10;Kullanılabilir komutlar:&#10;  <b>fastfetch</b> - Sistem bilgilerini ve logoyu gösterir.&#10;  <b>clear</b> - Ekranı temizler.&#10;  <b>help</b> - Bu yardım menüsünü açar.`;
+                } else if(command !== "") {
+                    termOut.innerHTML += `&#10;Komut bulunamadı: '${command}'. Yardım için 'help' yazın.`;
+                }
+
+                termIn.value = '';
+                // Otomatik olarak terminalin en altına kaydır
+                document.querySelector('.terminal-output').scrollTop = document.querySelector('.terminal-output').scrollHeight;
+            }
+        });
+    </script>
+</body>
+</html>
