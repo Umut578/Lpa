@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Google TV Web Interface</title>
+    <title>Google TV 12 - Setup & Launcher</title>
     <style>
         /* --- GENEL AYARLAR --- */
         * {
@@ -15,25 +15,352 @@
         }
 
         body {
-            background-color: #0c0d10;
+            background-color: #0b0c0e;
             color: #f1f3f4;
-            overflow-x: hidden;
-            padding-bottom: 50px;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
         }
 
-        /* --- NAVİGASYON BAR --- */
-        header {
+        /* --- GTV 12 KURULUM EKRANI (SETUP) --- */
+        #setup-screen {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 80% 20%, rgba(66, 133, 244, 0.15) 0%, #0b0c0e 60%);
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
+            justify-content: center;
             align-items: center;
-            padding: 20px 60px;
-            background: linear-gradient(to bottom, rgba(12,13,16,0.9) 0%, rgba(12,13,16,0) 100%);
-            z-index: 100;
+            z-index: 1000;
+            transition: opacity 0.8s ease, visibility 0.8s;
+            padding: 40px;
         }
+
+        .setup-logo {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+        .setup-logo span { font-weight: 300; color: #9aa0a6; }
+
+        .setup-version {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4285f4;
+            margin-bottom: 40px;
+        }
+
+        .setup-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 550px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+        .setup-title {
+            font-size: 28px;
+            font-weight: 500;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .setup-desc {
+            font-size: 16px;
+            color: #9aa0a6;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .setup-btn {
+            background-color: #fff;
+            color: #0b0c0e;
+            padding: 14px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 28px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            outline: none;
+        }
+        .setup-btn:focus, .setup-btn:hover {
+            transform: scale(1.05);
+            background-color: #e3e3e3;
+            border-color: #4285f4;
+        }
+
+        /* --- ANA ARAYÜZ (LAUNCHER) --- */
+        #launcher-screen {
+            width: 100%;
+            height: 100%;
+            padding: 40px 60px;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .launcher-header {
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 40px;
+            color: #9aa0a6;
+        }
+        .launcher-header strong { color: #fff; }
+
+        .row-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #e3e3e3;
+            letter-spacing: 0.5px;
+        }
+
+        /* DİREKT DİKDÖRTGEN UYGULAMA KUTUCUKLARI */
+        .apps-grid {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .app-box {
+            width: 240px; /* Dikdörtgen Formati */
+            height: 135px; /* 16:9 Sinematik Oran */
+            background-color: rgba(255, 255, 255, 0.04);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s, background-color 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* GTV İmza Odak Efekti (Glow/Parıltı) */
+        .app-box:focus, .app-box.focused {
+            outline: none;
+            transform: scale(1.08);
+            border-color: #f1f3f4;
+            background-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 25px rgba(255,255,255,0.08);
+        }
+
+        .app-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .app-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: #f1f3f4;
+        }
+
+        /* Renkli Dekoratif Gölgeler (GTV 12 Tarzı) */
+        .app-box[data-app="youtube"] { background: linear-gradient(135deg, #2c1212, #140707); }
+        .app-box[data-app="netflix"] { background: linear-gradient(135deg, #1a0a0a, #0a0505); }
+        .app-box[data-app="prime"] { background: linear-gradient(135deg, #0b1a29, #050d14); }
+
+        /* --- GÖMÜLÜ UYGULAMA PENCERESİ (IFRAME MODAL) --- */
+        #app-player {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            z-index: 2000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #app-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Kapatma / Geri Dönme İpucu */
+        .back-hint {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff;
+            pointer-events: none;
+            z-index: 2001;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen">
+        <div class="setup-logo">google<span>tv</span></div>
+        <div class="setup-version">Android TV OS 12</div>
+        
+        <div class="setup-card">
+            <h1 class="setup-title">Hoş Geldiniz</h1>
+            <p class="setup-desc">Google TV 12 kurulumu başarıyla tamamlandı. Akıllı televizyon dünyasını, dikdörtgen uygulama ekosistemini ve gelişmiş D-Pad navigasyonunu keşfetmeye hazırsınız.</p>
+            <button class="setup-btn" id="start-btn" autofocus>Kurulumu Tamamla</button>
+        </div>
+    </div>
+
+    <div id="launcher-screen">
+        <div class="launcher-header">google<span>tv</span> | <strong>Uygulamalar</strong></div>
+        
+        <h2 class="row-title">Yüklü Servisler</h2>
+        <div class="apps-grid">
+            <div class="app-box" tabindex="0" data-app="youtube" data-url="https://www.youtube.com/tv">
+                <div class="app-icon">🔴</div>
+                <div class="app-name">YouTube (KuTUB)</div>
+            </div>
+
+            <div class="app-box" tabindex="0" data-app="netflix" data-url="https://www.netflix.com">
+                <div class="app-icon">🍿</div>
+                <div class="app-name">Netflix</div>
+            </div>
+
+            <div class="app-box" tabindex="0" data-app="prime" data-url="https://www.primevideo.com">
+                <div class="app-icon">🔹</div>
+                <div class="app-name">Prime Video</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-player">
+        <div class="back-hint">Arayüze dönmek için klavyeden <strong>ESC</strong> tuşuna basın</div>
+        <iframe id="app-frame" src="" allowfullscreen></iframe>
+    </div>
+
+    <script>
+        const setupScreen = document.getElementById('setup-screen');
+        const launcherScreen = document.getElementById('launcher-screen');
+        const startBtn = document.getElementById('start-btn');
+        const appPlayer = document.getElementById('app-player');
+        const appFrame = document.getElementById('app-frame');
+        
+        let appBoxes = document.querySelectorAll('.app-box');
+        let currentFocusIndex = 0;
+        let inAppMode = false;
+
+        // --- KURULUMDAN ÇIKIŞ VE ANA MENÜYE GEÇİŞ ---
+        startBtn.addEventListener('click', startLauncher);
+        startBtn.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') startLauncher();
+        });
+
+        function startLauncher() {
+            // Kurulum ekranını yumuşakça kaybet
+            setupScreen.style.opacity = '0';
+            setupScreen.style.visibility = 'hidden';
+            
+            // Ana ekranı getir
+            launcherScreen.style.opacity = '1';
+            launcherScreen.style.transform = 'scale(1)';
+            
+            // İlk uygulamaya otomatik odaklan
+            setTimeout(() => {
+                if(appBoxes.length > 0) {
+                    appBoxes[currentFocusIndex].focus();
+                    appBoxes[currentFocusIndex].classList.add('focused');
+                }
+            }, 400);
+        }
+
+        // --- UYGULAMALARI AÇMA FONKSİYONU ---
+        function launchApp(element) {
+            let targetUrl = element.getAttribute('data-url');
+            let appType = element.getAttribute('data-app');
+            
+            // Eğer YouTube seçildiyse ve özel KuTUB entegrasyonu isteniyorsa yönlendirme ayarı:
+            if (appType === 'youtube') {
+                // Not: YouTube TV resmi iframe engeli koyabildiği için projenizde KuTUB API'nizi 
+                // veya alternatif TV player embed adresinizi buraya direkt yazabilirsiniz.
+                targetUrl = "https://www.youtube.com/embed?listType=search&list=KuTUB"; 
+            }
+
+            inAppMode = true;
+            appFrame.src = targetUrl;
+            appPlayer.style.display = 'block';
+            setTimeout(() => {
+                appPlayer.style.opacity = '1';
+            }, 50);
+        }
+
+        // --- D-PAD KUMANDA NAVİGASYONU ---
+        document.addEventListener('keydown', function(e) {
+            // Eğer uygulamanın içindeyseniz tek çıkış ESC tuşudur (TV Kumandalarındaki Back tuşu gibi)
+            if (inAppMode) {
+                if (e.key === 'Escape' || e.key === 'Backquote') {
+                    inAppMode = false;
+                    appPlayer.style.opacity = '0';
+                    setTimeout(() => {
+                        appPlayer.style.display = 'none';
+                        appFrame.src = ""; // Ram temizliği için iframe'i boşalt
+                        appBoxes[currentFocusIndex].focus(); // Kaldığı yere odaklan
+                    }, 500);
+                }
+                return; // Uygulama açıkken ana menü yön tuşlarını kilitle
+            }
+
+            // Kurulum ekranı aktifse buradaki klavye hareketlerini engelle
+            if (setupScreen.style.visibility === 'hidden') {
+                appBoxes[currentFocusIndex].classList.remove('focused');
+
+                if (e.key === 'ArrowRight') {
+                    currentFocusIndex = (currentFocusIndex + 1) % appBoxes.length;
+                } else if (e.key === 'ArrowLeft') {
+                    currentFocusIndex = (currentFocusIndex - 1 + appBoxes.length) % appBoxes.length;
+                } else if (e.key === 'Enter') {
+                    launchApp(appBoxes[currentFocusIndex]);
+                    return;
+                }
+
+                appBoxes[currentFocusIndex].focus();
+                appBoxes[currentFocusIndex].classList.add('focused');
+            }
+        });
+
+        // Fare ile hover yapıldığında kumanda indeksini eşitleme ergonomisi
+        appBoxes.forEach((box, index) => {
+            box.addEventListener('mouseenter', () => {
+                if(!inAppMode) {
+                    appBoxes[currentFocusIndex].classList.remove('focused');
+                    currentFocusIndex = index;
+                    box.focus();
+                    box.classList.add('focused');
+                }
+            });
+            box.addEventListener('click', () => {
+                if(!inAppMode) launchApp(box);
+            });
+        });
+    </script>
+</body>
+</html>
 
         .logo {
             font-size: 22px;
