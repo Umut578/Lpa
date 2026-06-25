@@ -2,16 +2,18 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Google TV 12 - Setup & Launcher</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Google TV 12 - Touch & KuTUB Launcher</title>
     <style>
-        /* --- GENEL AYARLAR --- */
+        /* --- GENEL AYARLAR (DOKUNMATİK OPTİMİZASYONU) --- */
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent; /* Dokunmatik mavi parlamayı kaldırır */
+            user-select: none; /* Yanlışlıkla metin seçmeyi engeller */
         }
 
         body {
@@ -22,19 +24,337 @@
             height: 100vh;
         }
 
-        /* --- GTV 12 KURULUM EKRANI (SETUP) --- */
+        /* --- GTV 12 KURULUM EKRANI (DOKUNMATİK BUTONLU) --- */
         #setup-screen {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: radial-gradient(circle at 80% 20%, rgba(66, 133, 244, 0.15) 0%, #0b0c0e 60%);
+            background: radial-gradient(circle at 50% 30%, rgba(66, 133, 244, 0.2) 0%, #0b0c0e 70%);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 1000;
+            transition: opacity 0.6s ease, visibility 0.6s;
+            padding: 20px;
+        }
+
+        .setup-logo {
+            font-size: 36px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .setup-logo span { font-weight: 300; color: #9aa0a6; }
+
+        .setup-version {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4285f4;
+            margin-bottom: 30px;
+        }
+
+        .setup-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 28px;
+            padding: 35px 25px;
+            max-width: 500px;
+            text-align: center;
+            backdrop-filter: blur(25px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+        }
+
+        .setup-title {
+            font-size: 26px;
+            font-weight: 500;
+            margin-bottom: 15px;
+        }
+
+        .setup-desc {
+            font-size: 15px;
+            color: #9aa0a6;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .setup-btn {
+            background-color: #fff;
+            color: #0b0c0e;
+            padding: 16px 45px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            width: 100%; /* Dokunması kolay tam genişlik */
+        }
+        .setup-btn:active {
+            transform: scale(0.98);
+            background-color: #e3e3e3;
+        }
+
+        /* --- ANA ARAYÜZ (LAUNCHER) --- */
+        #launcher-screen {
+            width: 100%;
+            height: 100%;
+            padding: 30px 24px;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: scale(0.98);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .launcher-header {
+            font-size: 22px;
+            font-weight: 500;
+            margin-bottom: 30px;
+            color: #9aa0a6;
+        }
+        .launcher-header strong { color: #fff; }
+
+        .row-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #e3e3e3;
+        }
+
+        /* YATAY PARMAKLA KAYDIRILABİLİR KUTUCUK ALANI */
+        .apps-row {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            padding: 10px 4px 20px 4px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch; /* iOS'ta akıcı kaydırma */
+        }
+
+        /* Kaydırma çubuğunu gizleme */
+        .apps-row::-webkit-scrollbar { display: none; }
+        .apps-row { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* BÜYÜK DİKDÖRTGEN KUTUCUKLAR */
+        .app-box {
+            min-width: 220px;
+            width: 220px;
+            height: 124px; /* 16:9 oranına yakın parmak dostu alan */
+            background-color: rgba(255, 255, 255, 0.04);
+            border: 2px solid rgba(255, 255, 255, 0.03);
+            border-radius: 18px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.2s, border-color 0.2s, background-color 0.2s;
+        }
+
+        /* Dokunulduğunda veya aktifleştiğinde efekt */
+        .app-box:active, .app-box.active-touch {
+            transform: scale(0.96);
+            border-color: #f1f3f4;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .app-icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .app-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #f1f3f4;
+        }
+
+        /* Özel Renk Geçişleri */
+        .app-box[data-app="youtube"] { background: linear-gradient(135deg, #2a1010, #140505); }
+        .app-box[data-app="netflix"] { background: linear-gradient(135deg, #1f0808, #0a0202); }
+        .app-box[data-app="prime"] { background: linear-gradient(135deg, #051424, #020912); }
+
+        /* --- TAM EKRAN KuTUB VİDEO MODAL --- */
+        #app-player {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            z-index: 2000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        #kutupOynatici {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Dokunmatik Geri Dön Butonu */
+        .close-touch-btn {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            z-index: 2001;
+            border: 1px solid rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            cursor: pointer;
+        }
+        .close-touch-btn:active {
+            transform: scale(0.95);
+            background: rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. ADIM: GTV 12 DOKUNMATİK KURULUM EKRANI -->
+    <div id="setup-screen">
+        <div class="setup-logo">google<span>tv</span></div>
+        <div class="setup-version">Android TV OS 12</div>
+        
+        <div class="setup-card">
+            <h1 class="setup-title">Kurulum Başarılı</h1>
+            <p class="setup-desc">Dokunmatik ekran optimizasyonlu Google TV 12 arayüzüne hoş geldiniz. KuTUB entegrasyonu ve dikdörtgen servis paneli kullanıma hazır.</p>
+            <button class="setup-btn" id="start-btn">Başlayın</button>
+        </div>
+    </div>
+
+    <!-- 2. ADIM: LAUNCHER EKRANI -->
+    <div id="launcher-screen">
+        <div class="launcher-header">google<span>tv</span> | <strong>Uygulamalar</strong></div>
+        
+        <h2 class="row-title">Favori Servisleriniz</h2>
+        <div class="apps-row">
+            <!-- YouTube / KuTUB Entegre Kutucuk -->
+            <div class="app-box" data-app="youtube" data-video="https://www.youtube.com/watch?v=H7UDgDR5iNc">
+                <div class="app-icon">🔴</div>
+                <div class="app-name">KuTUB Player</div>
+            </div>
+
+            <!-- Diğer Servisler Örnekleri -->
+            <div class="app-box" data-app="netflix" data-video="https://www.netflix.com">
+                <div class="app-icon">🍿</div>
+                <div class="app-name">Netflix</div>
+            </div>
+
+            <div class="app-box" data-app="prime" data-video="https://www.primevideo.com">
+                <div class="app-icon">🔹</div>
+                <div class="app-name">Prime Video</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ADIM: TAM EKRAN GÖMÜLÜ KuTUB PLAYER -->
+    <div id="app-player">
+        <!-- Dokunmatik ekranlar için kolay kapatma butonu -->
+        <button class="close-touch-btn" id="closePlayerBtn">✕ Geri Dön</button>
+        <iframe id="kutupOynatici" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                allowfullscreen>
+        </iframe>
+    </div>
+
+    <!-- JAVASCRIPT: DOKUNMATİK KONTROL VE KuTUB ALGORİTMASI -->
+    <script>
+        const setupScreen = document.getElementById('setup-screen');
+        const launcherScreen = document.getElementById('launcher-screen');
+        const startBtn = document.getElementById('start-btn');
+        const appPlayer = document.getElementById('app-player');
+        const iframeOynatici = document.getElementById('kutupOynatici');
+        const closePlayerBtn = document.getElementById('closePlayerBtn');
+        const appBoxes = document.querySelectorAll('.app-box');
+
+        // Kurulum ekranından ana ekrana geçiş (Dokunma)
+        startBtn.addEventListener('click', () => {
+            setupScreen.style.opacity = '0';
+            setTimeout(() => {
+                setupScreen.style.visibility = 'hidden';
+                launcherScreen.style.opacity = '1';
+                launcherScreen.style.transform = 'scale(1)';
+            }, 600);
+        });
+
+        // Linkten Video ID ayıran senin orijinal güvenli fonksiyonun
+        function getVideoId(url) {
+            var regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            var match = url.match(regExp);
+            return (match && match[2].length == 11) ? match[2] : null;
+        }
+
+        // Uygulama başlatma mekanizması
+        function launchApp(box) {
+            const videoUrl = box.getAttribute('data-video');
+            const appType = box.getAttribute('data-app');
+
+            if (appType === 'youtube') {
+                const vId = getVideoId(videoUrl);
+                if (vId) {
+                    // Kendi KuTUB embed şablonun: reklam azaltılmış ve otomatik oynatmalı
+                    iframeOynatici.src = "https://www.youtube.com/embed/" + vId + "?autoplay=1&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3";
+                } else {
+                    iframeOynatici.src = videoUrl;
+                }
+            } else {
+                // Diğer servisler için normal url yüklemesi
+                iframeOynatici.src = videoUrl;
+            }
+
+            // Oynatıcı penceresini aç
+            appPlayer.style.display = 'block';
+            setTimeout(() => {
+                appPlayer.style.opacity = '1';
+            }, 50);
+        }
+
+        // Her bir dikdörtgen kutucuğa dokunma olayı ekleme
+        appBoxes.forEach(box => {
+            // Dokunma başladığında basılma efekti ekle
+            box.addEventListener('touchstart', () => {
+                box.classList.add('active-touch');
+            });
+            // Dokunma bittiğinde veya kaydırıldığında efekti kaldır
+            box.addEventListener('touchend', () => {
+                box.classList.remove('active-touch');
+                launchApp(box);
+            });
+            box.addEventListener('touchmove', () => {
+                box.classList.remove('active-touch');
+            });
+            // Masaüstü testleri için tıklama desteği
+            box.addEventListener('click', () => {
+                launchApp(box);
+            });
+        });
+
+        // KuTUB Oynatıcısını Kapatma Butonu (Dokunmatik ekran için en kritik yer)
+        closePlayerBtn.addEventListener('click', () => {
+            appPlayer.style.opacity = '0';
+            setTimeout(() => {
+                appPlayer.style.display = 'none';
+                iframeOynatici.src = ""; // Arka planda video çalmaya devam etmesin diye temizliyoruz
+            }, 400);
+        });
+    </script>
+</body>
+</html>
+z-index: 1000;
             transition: opacity 0.8s ease, visibility 0.8s;
             padding: 40px;
         }
