@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google TV Web Interface</title>
+    <style>
+        /* --- GENEL AYARLAR --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: #0c0d10;
+            color: #f1f3f4;
+            overflow-x: hidden;
+            padding-bottom: 50px;
+        }
+
+        /* --- NAVİGASYON BAR --- */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 60px;
+            background: linear-gradient(to bottom, rgba(12,13,16,0.9) 0%, rgba(12,13,16,0) 100%);
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .logo span {
+            font-weight: 300;
+            color: #9aa0a6;
+            margin-left: 5px;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 30px;
+        }
+
+        nav ul li a {
+            text-decoration: none;
+            color: #9aa0a6;
+            font-size: 16px;
+            font-weight: 500;
+            transition: color 0.3s, transform 0.2s;
+        }
+
+        nav ul li a.active, nav ul li a:hover {
+            color: #ffffff;
+        }
+
+        .user-profile {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #4285f4, #ea4335);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.3s;
+        }
+
+        .user-profile:hover {
+            border-color: #ffffff;
+        }
+
+        /* --- ÖNE ÇIKAN ALAN (HERO) --- */
+        .hero {
+            position: relative;
+            height: 75vh;
+            display: flex;
+            align-items: center;
+            padding: 0 60px;
+            background: linear-gradient(to right, #0c0d10 20%, rgba(12,13,16,0.4) 60%, rgba(12,13,16,0.1) 100%), 
+                        url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=1925&auto=format&fit=crop') no-repeat center center/cover;
+        }
+
+        .hero-content {
+            max-width: 600px;
+            z-index: 2;
+            margin-top: 60px;
+        }
+
+        .hero-tag {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #4285f4;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .hero-title {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            line-height: 1.2;
+        }
+
+        .hero-desc {
+            color: #c4c7c5;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 24px;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.3s;
+        }
+
+        .btn-primary {
+            background-color: #e3e3e3;
+            color: #0c0d10;
+            margin-right: 15px;
+        }
+
+        .btn-primary:hover {
+            background-color: #ffffff;
+            transform: scale(1.05);
+        }
+
+        .btn-secondary {
+            background-color: rgba(255,255,255,0.1);
+            color: #ffffff;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+        }
+
+        /* --- İÇERİK ŞERİTLERİ (CAROUSEL) --- */
+        .content-section {
+            padding: 30px 60px 10px 60px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #e3e3e3;
+        }
+
+        .cards-container {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            padding-bottom: 15px;
+            scroll-behavior: smooth;
+        }
+
+        /* Tarayıcı scrollbar gizleme */
+        .cards-container::-webkit-scrollbar {
+            display: none;
+        }
+        .cards-container {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .card {
+            min-width: 260px;
+            width: 260px;
+            height: 146px;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s, border-color 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: scale 0.3s;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+            border-color: #e3e3e3;
+        }
+
+        .card:hover img {
+            scale: 1.05;
+        }
+
+        .card-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(to top, rgba(12,13,16,0.9) 0%, rgba(12,13,16,0) 100%);
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .card:hover .card-info {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ÜST MENÜ -->
+    <header>
+        <div class="logo">google<span>tv</span></div>
+        <nav>
+            <ul>
+                <li><a href="#" class="active">Sizin İçin</a></li>
+                <li><a href="#">Canlı</a></li>
+                <li><a href="#">Filmler</a></li>
+                <li><a href="#">Diziler</a></li>
+                <li><a href="#">Kütüphane</a></li>
+            </ul>
+        </nav>
+        <div class="user-profile">U</div>
+    </header>
+
+    <!-- ÖNE ÇIKAN KART (HERO) -->
+    <section class="hero" id="hero-banner">
+        <div class="hero-content">
+            <div class="hero-tag" id="hero-tag">ÖNE ÇIKAN FİLM</div>
+            <h1 class="hero-title" id="hero-title">Sinematik Keşif</h1>
+            <p class="hero-desc" id="hero-desc">Google TV arayüzü ile web üzerinde harika bir gezintiye çıkın. Akıcı geçişler ve modern tasarımın keyfini çıkarın.</p>
+            <button class="btn btn-primary">Şimdi İzle</button>
+            <button class="btn btn-secondary">Fragman</button>
+        </div>
+    </section>
+
+    <!-- FİLM LİSTELERİ -->
+    <main>
+        <section class="content-section">
+            <h2 class="section-title">İzlemeye Devam Edin</h2>
+            <div class="cards-container">
+                <div class="card" onclick="updateHero('Bilim Kurgu', 'Yıldızlararası Yolculuk', 'Uzayın derinliklerinde yeni bir yurt arayışı.', 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=500&auto=format&fit=crop')">
+                    <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=500&auto=format&fit=crop" alt="Film">
+                    <div class="card-info">Yıldızlararası Yolculuk</div>
+                </div>
+                <div class="card" onclick="updateHero('Aksiyon', 'Şehrin Ritmi', 'Gecenin karanlığında neon ışıklı sokaklar ve macera.', 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=500&auto=format&fit=crop')">
+                    <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=500&auto=format&fit=crop" alt="Film">
+                    <div class="card-info">Şehrin Ritmi</div>
+                </div>
+                <div class="card" onclick="updateHero('Doğa', 'Mavi Gezegen', 'Okyanusların derinliklerindeki gizemli dünyayı keşfedin.', 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=500&auto=format&fit=crop')">
+                    <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?q=80&w=500&auto=format&fit=crop" alt="Film">
+                    <div class="card-info">Mavi Gezegen</div>
+                </div>
+                <div class="card" onclick="updateHero('Macera', 'Zirveye Doğru', 'Dünyanın en tehlikeli dağlarına tırmananların hikayesi.', 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=500&auto=format&fit=crop')">
+                    <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=500&auto=format&fit=crop" alt="Film">
+                    <div class="card-info">Zirveye Doğru</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-section">
+            <h2 class="section-title">Popüler Diziler</h2>
+            <div class="cards-container">
+                <div class="card" onclick="updateHero('Teknoloji', 'Siber Kod', 'Geleceğin dünyasında yapay zeka ve insanlık çatışması.', 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=500&auto=format&fit=crop')">
+                    <img src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=500&auto=format&fit=crop" alt="Dizi">
+                    <div class="card-info">Siber Kod</div>
+                </div>
+                <div class="card" onclick="updateHero('Gizem', 'Kayıp Şehir', 'Tarihin derinliklerinde kaybolmuş bir uygarlığın izleri.', 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?q=80&w=500&auto=format&fit=crop')">
+                    <img src="https://images.unsplash.com/photo-1518005020951-eccb494ad742?q=80&w=500&auto=format&fit=crop" alt="Dizi">
+                    <div class="card-info">Kayıp Şehir</div>
+                </div>
+                <div class="card" onclick="updateHero('Drama', 'Son Dalga', 'Kıyı kasabasında geçen dramatik ve sürükleyici bir hayat hikayesi.', 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?q=80&w=500&auto=format&fit=crop')">
+                    <img src="https://images.unsplash.com/photo-1505118380757-91f5f5632de0?q=80&w=500&auto=format&fit=crop" alt="Dizi">
+                    <div class="card-info">Son Dalga</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- JAVASCRIPT ETKİLEŞİMİ -->
+    <script>
+        // Alttaki kartlara tıklanınca yukarıdaki büyük alanı (Hero) dinamik olarak değiştiren fonksiyon
+        function updateHero(tag, title, desc, bgUrl) {
+            document.getElementById('hero-tag').innerText = tag.toUpperCase();
+            document.getElementById('hero-title').innerText = title;
+            document.getElementById('hero-desc').innerText = desc;
+            
+            // Arka planı yumuşak bir geçiş efektiyle değiştirir
+            document.getElementById('hero-banner').style.background = 
+                `linear-gradient(to right, #0c0d10 20%, rgba(12,13,16,0.4) 60%, rgba(12,13,16,0.1) 100%), url('${bgUrl}') no-repeat center center/cover`;
+        }
+
+        // Navigasyon sekmeleri arasında aktiflik değişimi
+        const navLinks = document.querySelectorAll('nav ul li a');
+        navLinks.forEach(link => {
+            link.addEventListener('click', function() {
+                navLinks.forEach(item => item.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
