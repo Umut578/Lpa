@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UDroid TV OS - Absolute Core</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --uo: #E95420; --gb: #0c0f14; --gs: #1a1e24; --gsf: #282e38; --tm: #f8fafc; --tmu: #94a3b8; --ub: #007acc; --sg: #2ecc71; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+        
+        body { 
+            font-family: 'Aptos', 'Roboto', sans-serif, 'Arial', 'Tahoma'; 
+            background-color: var(--gb); 
+            color: var(--tm); 
+            width: 100vw; 
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        
+        /* Navbar */
+        .gtv-navbar { height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; background: linear-gradient(to bottom, rgba(12,15,20,1), rgba(12,15,20,0)); z-index: 10; }
+        .logo { font-size: 28px; font-weight: 900; letter-spacing: -1px; } .logo span { color: var(--uo); font-weight: 400; font-size: 18px; margin-left: 2px; }
+        .nav-tabs { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; } .nav-tabs::-webkit-scrollbar { display: none; }
+        .tab { padding: 10px 20px; font-size: 18px; font-weight: 500; color: var(--tmu); border-radius: 20px; transition: all 0.2s ease; cursor: pointer; white-space: nowrap; }
+        .tab.focused, .tab:hover { background-color: var(--tm); color: var(--gb); transform: scale(1.05); }
+        
+        /* Hero Showcase */
+        .hero-showcase { height: 32vh; padding: 40px; display: flex; align-items: flex-end; background: linear-gradient(to top, var(--gb) 0%, rgba(12,15,20,0.4) 100%); position: relative; }
+        .badge { display: inline-block; background-color: var(--uo); color: white; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; margin-bottom: 12px; }
+        .hero-content h1 { font-size: 38px; font-weight: 700; margin-bottom: 8px; } .hero-content p { font-size: 16px; color: var(--tmu); line-height: 1.4; }
+        
+        /* Content Grid */
+        .content-rows { flex: 1; padding: 10px 40px; overflow: hidden; } .row-title { font-size: 20px; font-weight: 500; margin-bottom: 15px; }
+        .slider-mask { width: 100%; overflow: hidden; } .row-container { display: flex; gap: 24px; transition: transform 0.3s ease; padding: 10px 0; }
+        
+        /* Cards */
+        .card { min-width: 280px; width: 280px; height: 180px; background-color: var(--gs); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: all 0.2s ease; border: 2px solid transparent; cursor: pointer; }
+        .card.focused, .card:hover { transform: scale(1.06); border-color: var(--tm); box-shadow: 0 10px 25px rgba(0,0,0,0.5); background-color: var(--gsf); }
+        .card-thumb { height: 60%; width: 100%; display: flex; align-items: center; justify-content: center; font-size: 44px; }
+        .card-meta { padding: 12px; height: 40%; display: flex; align-items: center; justify-content: space-between; }
+        .card-meta h3 { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+        .install-indicator { font-size: 11px; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; color: var(--tmu); }
+        .card.installed .install-indicator { background: var(--sg); color: white; font-weight: bold; }
+        
+        /* Arka Planda Yükleyici Kutusu */
+        #installer-panel { position: fixed; bottom: 70px; right: 40px; width: 320px; background: #1a1e24; border: 1px solid var(--uo); padding: 15px; border-radius: 12px; display: none; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .p-bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin: 10px 0; overflow: hidden; }
+        .p-bar-fill { width: 0%; height: 100%; background: var(--uo); transition: width 0.1s linear; }
+
+        /* Dosya Okuyucu & Uygulama Çalıştırma Penceresi */
+        .app-window { position: fixed; top: 12%; left: 10%; width: 80vw; height: 75vh; background: #15181c; border: 2px solid var(--uo); border-radius: 16px; z-index: 90; display: none; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+        .app-window.active { display: flex; }
+        .app-header { background: #1a1e24; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .app-body { flex: 1; padding: 25px; overflow-y: auto; font-size: 16px; color: #a6b2c4; line-height: 1.5; }
+        .close-btn { background: var(--uo); color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: inherit; }
+        
+        .gtv-footer { height: 50px; background-color: rgba(26, 30, 36, 0.5); display: flex; align-items: center; padding: 0 40px; border-top: 1px solid rgba(255,255,255,0.05); justify-content: space-between; font-size: 13px; color: var(--tmu); }
+    </style>
+</head>
+<body>
+
+    <div id="installer-panel">
+        <h4 id="ins-title" style="font-size: 14px; font-weight: bold;">Yükleniyor...</h4>
+        <div class="p-bar-bg"><div class="p-bar-fill" id="ins-progress"></div></div>
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--tmu);">
+            <span id="ins-subtitle">Paket dosyaları kopyalanıyor...</span>
+            <span id="ins-percent">0%</span>
+        </div>
+    </div>
+
+    <div class="app-window" id="app-runtime-window">
+        <div class="app-header">
+            <h2 id="app-window-title">Dosya Görüntüleyici</h2>
+            <button class="close-btn" onclick="closeActiveApp()">Kapat (Back)</button>
+        </div>
+        <div class="app-body" id="app-window-body"></div>
+    </div>
+
+    <header class="gtv-navbar">
+        <div class="logo">UDroid<span>tv</span></div>
+        <nav class="nav-tabs" id="tabs-container">
+            <span class="tab focused" data-target="welcome">Setup</span>
+            <span class="tab" data-target="filesystems">Dosya Sistemleri</span>
+            <span class="tab" data-target="bootloader">Boot & Çekirdek</span>
+            <span class="tab" data-target="uapstore">UAP Store</span>
+            <span class="tab" data-target="uzip">Uzip Tool</span>
+            <span class="tab" data-target="packages">Paketler</span>
+            <span class="tab" data-target="settings">Ayarlar</span>
+        </nav>
+    </header>
+
+    <section class="hero-showcase">
+        <div class="hero-content">
+            <span class="badge" id="hero-badge">Udroid Native Core</span>
+            <h1 id="hero-title">Kurulum Sihirbazı</h1>
+            <p id="hero-desc">Sistem modülleri listeleniyor...</p>
+        </div>
+    </section>
+
+    <main class="content-rows">
+        <h2 class="row-title" id="row-main-title">İçerikler</h2>
+        <div class="slider-mask"><div class="row-container" id="cards-container"></div></div>
+    </main>
+
+    <footer class="gtv-footer">
+        <div>UDroid TV OS v1.1-UAP | Kernel: kernel1.9.1 | Partition: ext4/FAT32 Hybrid</div>
+        <div style="color: var(--uo); font-weight: 500;">Ueklenti@umut.dev</div>
+    </footer>
+
+    <script>
+        const installedApps = { sysupdate: false, fileman: false, mplayer: false, term: false, kernelPatch: false };
+        
+        // Ana OS Veritabanı (ext4, FAT32, system.sfs, kernel1.9.1, grub, boot, etc entegre edildi)
+        const osDatabase = {
+            welcome: { 
+                title: "Kurulum Sihirbazı", 
+                desc: "HİSo uefıUsb kurulum modu aktif. Çekirdek ve dosya sistemi hiyerarşisi haritalandırıldı.", 
+                items: [
+                    { name: "kernel1.9.1 Kontrol", icon: "🐧", type: "info", note: "Çekirdek Sürümü: kernel1.9.1\nDurum: Boot edilmeye hazır, x64 optimize." }, 
+                    { name: "system.sfs Bağlama", icon: "📦", type: "info", note: "Sistem İmajı: system.sfs (SquashFS)\nMod: Salt Okunur (Read-Only) kök dosya sistemi." }, 
+                    { name: "GRUB Bootloader", icon: "🎛️", type: "info", note: "Yükleyici: GRUB Udroid Boot\nKonum: /boot/grub/grub.cfg yükleme rotası aktif." }
+                ] 
+            },
+            filesystems: {
+                title: "Dosya Sistemleri (Partitions)",
+                desc: "Sistem disk bölümleri ve sfs imaj dosyalarının montaj (mount) durumları.",
+                items: [
+                    { name: "System Bölümü (ext4)", icon: "💽", type: "info", note: "Dosya Sistemi: ext4\nBağlama Noktası: /\nÖzellikler: Journaling aktif, yüksek kararlılık." },
+                    { name: "Boot/EFI Alanı (FAT32)", icon: "💾", type: "info", note: "Dosya Sistemi: FAT32\nBağlama Noktası: /boot\nÖzellikler: UEFI firmware uyumlu önyükleme alanı." },
+                    { name: "system.sfs Dosyası", icon: "🔒", type: "info", note: "Tip: SFS Arşivi (Compressed Read-Only Dosya Sistemi)\nİçerik: /system/lib, /system/bin ikilileri." }
+                ]
+            },
+            bootloader: {
+                title: "Çekirdek & Önyükleme Hizmetleri",
+                desc: "/boot, /etc ve GRUB yapılandırma dizin yönetim arayüzü.",
+                items: [
+                    { name: "grub.cfg Düzenle", icon: "⚙️", type: "info", note: "Boot Parametreleri:\nlinux /boot/kernel1.9.1 root=/dev/sda2 ro quiet\ninitrd /boot/system.sfs" },
+                    { name: "/etc Yapılandırmaları", icon: "📁", type: "info", note: "Dizin: /etc\nÖnemli Belgeler: fstab (ext4 ve FAT32 otomatik bağlama kuralları), hostname" },
+                    { name: "/boot Klasör Ağacı", icon: "🌿", type: "info", note: "└── boot/\n    ├── kernel1.9.1\n    ├── system.sfs\n    └── grub/\n        └── grub.cfg" }
+                ]
+            },
+            uapstore: { title: "Udroid UAP App Store", desc: "Yerel .uap uzantılı uygulamaları yükleyin ve TV üzerinden çalıştırın.", items: [{ name: "udroidupdate.uap", icon: "🔄", type: "uap", id: "sysupdate" }, { name: "filemanager.uap", icon: "📂", type: "uap", id: "fileman" }, { name: "mediaplayer.uap", icon: "🎵", type: "uap", id: "mplayer" }] },
+            uzip: { title: "Uzip - Evrensel Arşivleyici", desc: "Yüklenen arşiv paketlerini ve metin belgelerini kayıpsız açın.", items: [{ name: "openGapps.rar", icon: "🗜️", type: "archive", id: "opengapps" }, { name: "MPL2.0.README", icon: "📄", type: "readme", id: "mplreadme" }] },
+            packages: { title: "Paket Yönetimi (PKG)", desc: "Arch (Pacman) ve Debian (Apt) hibrit paket köprü yönetim paneli.", items: [{ name: "pacman -Syu", icon: "🔄", type: "info", note: "Sistem güncel. Paket havuzu senkronize durumda." }] },
+            settings: { title: "Sistem Ayarları", desc: "Donanım parametreleri, ekran çözünürlüğü ve ağ bağlantı ayarları.", items: [{ name: "Ekran & Çözünürlük", icon: "🖼️", type: "info", note: "Ekran Modu: QecaDISPLAY 1920x1080 Standart TV" }] }
+        };
+
+        const subDataContents = {
+            opengapps: { title: "openGapps.rar İçeriği", desc: "Arşiv içindeki paketler listelendi.", items: [{ name: "GmsCore.apk", icon: "🤖", type: "info", note: "Google Play Hizmetleri çekirdek altyapısı." }] },
+            mplreadme: { title: "MPL2.0.README", desc: "Mozilla Kamu Lisansı V2 Metni.", items: [{ name: "Lisans Detayını Oku", icon: "📜", type: "readme_text", text: "<h3>[MOZILLA PUBLIC LICENSE v2.0]</h3><br><p>Bu yazılım, kernel1.9.1 üzerinde system.sfs katmanları aracılığıyla kararlı kılınmıştır.</p>" }] }
+        };
+
+        const appRuntimes = {
+            sysupdate: "<h3>[UDroid OS Update Terminal]</h3><br><p style='color:#2ecc71'>> Mevcut Çekirdek: kernel1.9.1 (ext4)</p><p>> Dosya Yapısı: GRUB Udroid boot sorunsuz algılandı.</p>",
+            fileman: "<h3>[File Manager v1.1]</h3><br><p style='color:var(--uo)'>/ (Root - ext4)</p><p>├── boot/ (FAT32) -> kernel1.9.1, system.sfs, grub/</p><p>├── etc/ -> fstab, resolv.conf</p><p>└── system/ -> SFS Mount Point</p>",
+            mplayer: "<h3>[Media Player Core]</h3><br><p style='font-size:22px; text-align:center;'>🎵 Oynatılıyor: boot_sound.mp3</p>"
+        };
+
+        let currentCategory = "welcome", activeSubView = null, currentZone = "tabs", tabIndex = 0, cardIndex = 0, isAppActive = false;
+        const tabs = Array.from(document.querySelectorAll('.tab')), cardsContainer = document.getElementById('cards-container');
+
+        function triggerAppInstallation(item, catKey) {
+            const panel = document.getElementById("installer-panel"), pFill = document.getElementById("ins-progress"), pPercent = document.getElementById("ins-percent"), pTitle = document.getElementById("ins-title");
+            pTitle.innerText = `${item.name} yükleniyor...`; panel.style.display = "block";
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 20;
+                pFill.style.width = `${progress}%`;
+                pPercent.innerText = `${progress}%`;
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    installedApps[item.id] = true;
+                    pTitle.innerText = "Kurulum Tamamlandı!";
+                    setTimeout(() => { panel.style.display = "none"; loadCategory(catKey); }, 800);
+                }
+            }, 150);
+        }
+
+        function openDocumentView(title, content) {
+            isAppActive = true;
+            const win = document.getElementById("app-runtime-window");
+            document.getElementById("app-window-title").innerText = title;
+            document.getElementById("app-window-body").innerHTML = content;
+            win.classList.add("active");
+        }
+
+        function closeActiveApp() {
+            isAppActive = false;
+            document.getElementById("app-runtime-window").classList.remove("active");
+            renderFocus();
+        }
+
+        function loadCategory(catKey) {
+            currentCategory = catKey; cardsContainer.innerHTML = ""; let itemsToLoad = [];
+            
+            if (activeSubView && subDataContents[activeSubView]) {
+                const subData = subDataContents[activeSubView];
+                document.getElementById("row-main-title").innerText = subData.title; document.getElementById("hero-title").innerText = subData.title; document.getElementById("hero-desc").innerText = subData.desc;
+                
+                const backCard = document.createElement("div"); backCard.className = "card"; backCard.innerHTML = `<div class="card-thumb" style="background:var(--uo); color:white;">🔙</div><div class="card-meta"><h3>Geri Dön</h3></div>`;
+                backCard.onclick = () => { activeSubView = null; cardIndex = 0; loadCategory(catKey); }; cardsContainer.appendChild(backCard);
+                itemsToLoad = subData.items;
+            } else {
+                const category = osDatabase[catKey]; document.getElementById("row-main-title").innerText = category.title; document.getElementById("hero-title").innerText = category.title; document.getElementById("hero-desc").innerText = category.desc;
+                itemsToLoad = category.items;
+            }
+            
+            itemsToLoad.forEach((item) => {
+                const card = document.createElement("div"); card.className = "card";
+                if (item.id && installedApps[item.id]) card.classList.add("installed");
+                const indicatorText = item.type === "uap" ? (installedApps[item.id] ? "Başlat" : "Yükle") : "";
+                
+                card.innerHTML = `<div class="card-thumb">${item.icon || "📦"}</div><div class="card-meta"><h3>${item.name}</h3>${indicatorText ? `<span class="install-indicator">${indicatorText}</span>` : ""}</div>`;
+                
+                card.onclick = () => {
+                    if (isAppActive) return;
+                    if (item.type === "archive") { activeSubView = item.id; cardIndex = 0; loadCategory(catKey); }
+                    else if (item.type === "uap") { if (installedApps[item.id]) openDocumentView(item.name, appRuntimes[item.id]); else triggerAppInstallation(item, catKey); }
+                    else if (item.type === "readme") { activeSubView = item.id; cardIndex = 0; loadCategory(catKey); }
+                    else if (item.type === "readme_text") { openDocumentView(item.name, item.text); }
+                    else if (item.type === "info") { openDocumentView(item.name, `<h3>[Sistem Parametresi]</h3><br><p>${item.note.replace(/\n/g, '<br>')}</p>`); }
+                    else {
+                        openDocumentView(item.name, `<h3>[Dosya Korunma Bildirimi]</h3><br><p style='color:var(--tmu)'>Bu öge için doğrudan çalıştırılabilir bir runtime bulunamadı.</p>`);
+                    }
+                };
+                cardsContainer.appendChild(card);
+            });
+            renderFocus();
+        }
+
+        function renderFocus() {
+            if (isAppActive) return;
+            document.querySelectorAll('.focused').forEach(el => el.classList.remove('focused'));
+            const currentTabs = Array.from(document.querySelectorAll('.tab')), currentCards = Array.from(cardsContainer.querySelectorAll('.card'));
+            
+            if (currentZone === "tabs" && currentTabs[tabIndex]) {
+                currentTabs[tabIndex].classList.add('focused');
+                if (currentTabs[tabIndex].getAttribute("data-target") !== currentCategory) { activeSubView = null; cardIndex = 0; loadCategory(currentTabs[tabIndex].getAttribute("data-target")); }
+            } else if (currentZone === "cards" && currentCards[cardIndex]) {
+                currentCards[cardIndex].classList.add('focused'); cardsContainer.style.transform = `translateX(${-304 * cardIndex}px)`;
+            }
+        }
+
+        tabs.forEach((tab, index) => { tab.addEventListener('click', () => { if (isAppActive) return; tabIndex = index; currentZone = "tabs"; activeSubView = null; cardIndex = 0; loadCategory(tab.getAttribute("data-target")); }); });
+
+        window.addEventListener("keydown", (e) => {
+            if (isAppActive) { if (e.key === "Backspace" || e.key === "Escape") closeActiveApp(); return; }
+            const currentCards = Array.from(cardsContainer.querySelectorAll('.card'));
+            
+            if (e.key === "ArrowRight") { if (currentZone === "tabs" && tabIndex < tabs.length - 1) tabIndex++; else if (currentZone === "cards" && cardIndex < currentCards.length - 1) cardIndex++; }
+            else if (e.key === "ArrowLeft") { if (currentZone === "tabs" && tabIndex > 0) tabIndex--; else if (currentZone === "cards" && cardIndex > 0) cardIndex--; }
+            else if (e.key === "ArrowDown" && currentZone === "tabs" && currentCards.length > 0) { currentZone = "cards"; cardIndex = 0; }
+            else if (e.key === "ArrowUp" && currentZone === "cards") currentZone = "tabs";
+            else if (e.key === "Enter" && currentZone === "cards" && currentCards[cardIndex]) currentCards[cardIndex].click();
+            else if (e.key === "Backspace" && activeSubView) { activeSubView = null; cardIndex = 0; loadCategory(currentCategory); }
+            renderFocus();
+        });
+
+        loadCategory("welcome");
+    </script>
+</body>
+  </html>
